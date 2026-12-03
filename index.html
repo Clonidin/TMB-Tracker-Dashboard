@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMB Analytics: West Coast (WC) &amp; Drifters</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --card-border: #334155;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --accent: #334155;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #3b82f6;
+      --chart-2: #10b981;
+      --chart-3: #f97316;
+      --chart-4: #eab308;
+      --chart-5: #a855f7;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    html.light {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --accent: #f1f5f9;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #059669;
+      --chart-3: #ea580c;
+      --chart-4: #ca8a04;
+      --chart-5: #9333ea;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .tab-btn[aria-selected="false"] {
+      background: transparent;
+      color: var(--muted-foreground);
+      border-color: var(--border);
+    }
+    .tab-btn[aria-selected="false"]:hover {
+      background: var(--accent);
+      color: var(--foreground);
+    }
+    .bar-fill { transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- Header (Read-Only Public Version) -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+          <span>TheMafiaBoss Stats</span>
+          <span>/</span>
+          <span>Main (10-Day) &amp; Turbo (2-Day)</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+          West Coast (WC) &amp; Drifters Dashboard
+        </h1>
+        <p id="sourceStatus" class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Loading latest data...
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)]">
+          Read-Only View
+        </span>
+        <button id="themeToggle" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--accent)]">
+          Light Mode
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1" role="tablist">
+      <button class="tab-btn px-3.5 py-1.5 rounded-lg border text-xs font-medium transition-colors" role="tab" data-tab="families" aria-selected="true">WC vs. Drifters</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-lg border text-xs font-medium transition-colors" role="tab" data-tab="players" aria-selected="false">Player Leaderboards</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-lg border text-xs font-medium transition-colors" role="tab" data-tab="timeline" aria-selected="false">Round Timeline</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-lg border text-xs font-medium transition-colors" role="tab" data-tab="heatmap" aria-selected="false">Tier Heatmap &amp; Compare</button>
+    </nav>
+
+    <!-- TAB 1: FAMILIES -->
+    <section id="tab-families" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">JP Wins by Family: Main (10d) vs. Turbo (2d)</h2>
+              <p id="jpSub" class="text-xs text-[var(--muted-foreground)]"></p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>Main (10d)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-2)"></span>Turbo (2d)</span>
+            </div>
+          </div>
+          <div id="famJpChart" class="space-y-3"></div>
+          <div id="allianceBar" class="pt-3 border-t border-[var(--border)] space-y-1.5"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Tier Coverage: WC vs. Drifters (Main Rounds)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Total placements by tier level (Tier 4 to Tier 1).</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>WC</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-2)"></span>Drifters</span>
+            </div>
+          </div>
+          <div id="famTierChart" class="space-y-3"></div>
+          <div id="famMedalCompare" class="pt-3 border-t border-[var(--border)] grid grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--chart-1)">West Coast (WC)</div>
+          <div id="insightWC" class="text-xs text-[var(--foreground)] space-y-1"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--chart-2)">Drifters</div>
+          <div id="insightDrifters" class="text-xs text-[var(--foreground)] space-y-1"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--error)">Enemies</div>
+          <div id="insightEnemy" class="text-xs text-[var(--foreground)] space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PLAYERS -->
+    <section id="tab-players" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] mr-1">Family Filter:</span>
+          <button data-pf="all" class="pf-btn px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">All</button>
+          <button data-pf="WC" class="pf-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">WC (West Coast)</button>
+          <button data-pf="Drifters" class="pf-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">Drifters</button>
+          <button data-pf="Enemy" class="pf-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">Enemy</button>
+        </div>
+        <input id="playerSearch" type="text" placeholder="Search player..." class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] w-44" />
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">JP Winners (Main 10d &amp; Turbo 2d)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Click a player to compare</span>
+          </div>
+          <div id="jpPlayerChart" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Tier Leaderboard</h2>
+            <select id="tierSort" class="text-xs px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="total">Sort: Total</option>
+              <option value="gold">Sort: Gold (***)</option>
+              <option value="t4">Sort: Tier 4</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-4)"></span>Gold (***)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>Silver (**)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-3)"></span>Bronze (*)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--muted-foreground);opacity:0.45"></span>No Medal</span>
+          </div>
+          <div id="tierPlayerChart" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TIMELINE -->
+    <section id="tab-timeline" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Round Timeline: Main (10d) &amp; Turbo (2d)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Color indicates family (Blue: WC, Green: Drifters, Red: Enemy). Click any round for details.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button data-tl="all" class="tl-btn px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">All</button>
+            <button data-tl="Main" class="tl-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">Main (10d)</button>
+            <button data-tl="Turbo" class="tl-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">Turbo (2d)</button>
+            <button data-tl="WC" class="tl-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">WC Only</button>
+            <button data-tl="Drifters" class="tl-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">Drifters Only</button>
+            <button data-tl="Enemy" class="tl-btn px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">Enemy Only</button>
+          </div>
+        </div>
+
+        <div id="timelineGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-2"></div>
+        <div id="roundDetail" class="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HEATMAP & COMPARE -->
+    <section id="tab-heatmap" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Tier Heatmap (Players x Main Rounds)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Cells show tier and medal (* Bronze, ** Silver, *** Gold). Dashed outline marks a (JP) win.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="hmFam" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="all">All Families</option>
+              <option value="WC">WC Only</option>
+              <option value="Drifters">Drifters Only</option>
+            </select>
+            <select id="hmMin" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="2">Min. 2 Entries</option>
+              <option value="1">All Players</option>
+              <option value="3">Min. 3 Entries</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+          <span class="font-medium text-[var(--foreground)]">Medals:</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-4)"></span>Gold (***)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>Silver (**)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-3)"></span>Bronze (*)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--muted-foreground)"></span>No Medal (?)</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="heatmapTable" class="w-full text-xs border-collapse"></table>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">Head-to-Head Player Comparison</h2>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="cmpA" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></select>
+            <span class="text-[var(--muted-foreground)]">vs.</span>
+            <select id="cmpB" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></select>
+          </div>
+        </div>
+        <div id="compareCards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Embedded fallback data (used only if opened locally via file:// where fetch is blocked by browser CORS)
+    const FALLBACK_JP = [
+      { round: 1489, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1490, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1491, winner: "Infinite-1", family: "Enemy", note: "" },
+      { round: 1492, winner: "Little_Finger", family: "Drifters", note: "" },
+      { round: 1493, winner: "BliZzArD_420", family: "WC", note: "" },
+      { round: 1494, winner: "JoeDog", family: "Enemy", note: "" },
+      { round: 1495, winner: "BigBen", family: "Drifters", note: "" },
+      { round: 1496, winner: "Bunch", family: "Enemy", note: "" },
+      { round: 1497, winner: "BMW", family: "Drifters", note: "" },
+      { round: 1498, winner: "Lopov", family: "WC", note: "" },
+      { round: 1499, winner: "NuGGz", family: "Drifters", note: "" },
+      { round: 1500, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1501, winner: "Mitsui", family: "Drifters", note: "" },
+      { round: 1502, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1503, winner: "Berdugo", family: "Drifters", note: "" },
+      { round: 1504, winner: "Weebs", family: "Drifters", note: "" },
+      { round: 1505, winner: "Little_Finger", family: "Drifters", note: "" },
+      { round: 1506, winner: "Shady_PrinceSS", family: "WC", note: "" },
+      { round: 1507, winner: "Niklas420", family: "Enemy", note: "" },
+      { round: 1508, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1509, winner: "Jmoney", family: "Enemy", note: "" },
+      { round: 1510, winner: "Unknown (Enemy)", family: "Enemy", note: "Player name unknown" },
+      { round: 1511, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1512, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1513, winner: "TheFreak", family: "Drifters", note: "" },
+      { round: 1514, winner: "F_u_Punk", family: "WC", note: "" },
+      { round: 1515, winner: "BliZzArD_420", family: "WC", note: "" },
+      { round: 1516, winner: "Weebs", family: "Drifters", note: "" },
+      { round: 1517, winner: "BuLlDoZeR", family: "Drifters", note: "" }
+    ];
+
+    const FALLBACK_TIERS = [
+      { round: 1497, family: "WC", tier: 4, player: "Domiola", stars: 1, jp: false },
+      { round: 1497, family: "Drifters", tier: 4, player: "BMW", stars: 3, jp: true },
+      { round: 1497, family: "WC", tier: 3, player: "Shady_PrinceSS", stars: 2, jp: false },
+      { round: 1497, family: "Drifters", tier: 3, player: "Little_Finger", stars: 3, jp: false },
+      { round: 1497, family: "WC", tier: 2, player: "Rock", stars: 2, jp: false },
+      { round: 1497, family: "Drifters", tier: 2, player: "Weebs", stars: 3, jp: false },
+      { round: 1497, family: "WC", tier: 1, player: "F_u_Punk", stars: 3, jp: false },
+      { round: 1499, family: "WC", tier: 4, player: "Lopov", stars: 2, jp: false },
+      { round: 1499, family: "Drifters", tier: 4, player: "NuGGz", stars: 3, jp: true },
+      { round: 1499, family: "WC", tier: 3, player: "Shady_PrinceSS", stars: 3, jp: false },
+      { round: 1499, family: "Drifters", tier: 3, player: "Vengeance", stars: 2, jp: false },
+      { round: 1499, family: "WC", tier: 2, player: "Mars", stars: 3, jp: false },
+      { round: 1499, family: "WC", tier: 1, player: "Murkki", stars: 3, jp: false },
+      { round: 1501, family: "WC", tier: 4, player: "Domiola", stars: 1, jp: false },
+      { round: 1501, family: "Drifters", tier: 4, player: "Mitsui", stars: 3, jp: true },
+      { round: 1501, family: "WC", tier: 3, player: "F_u_Punk", stars: 0, jp: false },
+      { round: 1501, family: "Drifters", tier: 3, player: "Carlo_Gambino", stars: 2, jp: false },
+      { round: 1501, family: "WC", tier: 2, player: "Paladin", stars: 2, jp: false },
+      { round: 1501, family: "WC", tier: 1, player: "DocX", stars: 2, jp: false },
+      { round: 1501, family: "WC", tier: 1, player: "Linahal", stars: 3, jp: false },
+      { round: 1503, family: "WC", tier: 4, player: "Lopov", stars: 2, jp: false },
+      { round: 1503, family: "Drifters", tier: 4, player: "Berdugo", stars: 3, jp: true },
+      { round: 1503, family: "WC", tier: 3, player: "TonyGiovanni", stars: 2, jp: false },
+      { round: 1503, family: "Drifters", tier: 3, player: "NuGGz", stars: 3, jp: false },
+      { round: 1503, family: "WC", tier: 2, player: "Mars", stars: 3, jp: false },
+      { round: 1503, family: "Drifters", tier: 2, player: "BigBen", stars: 2, jp: false },
+      { round: 1503, family: "WC", tier: 1, player: "F_u_Punk", stars: 3, jp: false },
+      { round: 1505, family: "WC", tier: 4, player: "Norse", stars: 2, jp: false },
+      { round: 1505, family: "Drifters", tier: 4, player: "Little_Finger", stars: 3, jp: true },
+      { round: 1505, family: "WC", tier: 3, player: "F_u_Punk", stars: 0, jp: false },
+      { round: 1505, family: "Drifters", tier: 3, player: "Carlo_Gambino", stars: 3, jp: false },
+      { round: 1505, family: "WC", tier: 2, player: "Murkki", stars: 3, jp: false },
+      { round: 1505, family: "WC", tier: 2, player: "Rolatino", stars: 1, jp: false },
+      { round: 1505, family: "WC", tier: 1, player: "TheDonCapo", stars: 1, jp: false },
+      { round: 1505, family: "Drifters", tier: 1, player: "p", stars: 3, jp: false },
+      { round: 1507, family: "WC", tier: 4, player: "Lopov", stars: 1, jp: false },
+      { round: 1507, family: "WC", tier: 3, player: "818", stars: 2, jp: false },
+      { round: 1507, family: "Drifters", tier: 3, player: "Weebs", stars: 3, jp: false },
+      { round: 1507, family: "WC", tier: 2, player: "Rolatino", stars: 3, jp: false },
+      { round: 1507, family: "Drifters", tier: 2, player: "Berdugo", stars: 2, jp: false },
+      { round: 1507, family: "WC", tier: 1, player: "Rock", stars: 3, jp: false },
+      { round: 1507, family: "Drifters", tier: 1, player: "BigBen", stars: 2, jp: false },
+      { round: 1509, family: "WC", tier: 4, player: "Domiola", stars: 1, jp: false },
+      { round: 1509, family: "Drifters", tier: 4, player: "Mitsui", stars: 0, jp: false },
+      { round: 1509, family: "WC", tier: 3, player: "818", stars: 3, jp: false },
+      { round: 1509, family: "Drifters", tier: 3, player: "NuGGz", stars: 1, jp: false },
+      { round: 1509, family: "WC", tier: 2, player: "Capo_420", stars: 3, jp: false },
+      { round: 1509, family: "Drifters", tier: 2, player: "Murkki", stars: 1, jp: false },
+      { round: 1509, family: "Drifters", tier: 1, player: "BigBen", stars: 2, jp: false },
+      { round: 1511, family: "WC", tier: 4, player: "Lopov", stars: 2, jp: false },
+      { round: 1511, family: "Drifters", tier: 4, player: "TheFreak", stars: 3, jp: true },
+      { round: 1511, family: "WC", tier: 3, player: "Shady_PrinceSS", stars: 0, jp: false },
+      { round: 1511, family: "Drifters", tier: 3, player: "Mitsui", stars: 2, jp: false },
+      { round: 1511, family: "WC", tier: 2, player: "F_u_Punk", stars: 0, jp: false },
+      { round: 1511, family: "Drifters", tier: 2, player: "Murkki", stars: 3, jp: false },
+      { round: 1511, family: "WC", tier: 1, player: "Norse", stars: 2, jp: false },
+      { round: 1513, family: "WC", tier: 4, player: "KarloVG", stars: 2, jp: false },
+      { round: 1513, family: "Drifters", tier: 4, player: "TheFreak", stars: 3, jp: true },
+      { round: 1513, family: "WC", tier: 3, player: "Rolatino", stars: 1, jp: false },
+      { round: 1513, family: "Drifters", tier: 3, player: "Mitsui", stars: 3, jp: false },
+      { round: 1513, family: "WC", tier: 2, player: "Rock", stars: 2, jp: false },
+      { round: 1513, family: "Drifters", tier: 2, player: "Little_Finger", stars: 3, jp: false },
+      { round: 1513, family: "WC", tier: 1, player: "Norse", stars: 2, jp: false },
+      { round: 1513, family: "Drifters", tier: 1, player: "BigBen", stars: 3, jp: false },
+      { round: 1515, family: "WC", tier: 4, player: "BliZzArD_420", stars: 3, jp: true },
+      { round: 1515, family: "Drifters", tier: 4, player: "TheFreak", stars: 2, jp: false },
+      { round: 1515, family: "WC", tier: 3, player: "Rolatino", stars: 3, jp: false },
+      { round: 1515, family: "Drifters", tier: 3, player: "Weebs", stars: 2, jp: false },
+      { round: 1515, family: "WC", tier: 2, player: "Cs_o_GunKiller", stars: 1, jp: false },
+      { round: 1515, family: "Drifters", tier: 2, player: "Berdugo", stars: 3, jp: false },
+      { round: 1515, family: "WC", tier: 1, player: "Lopov", stars: 3, jp: false },
+      { round: 1515, family: "WC", tier: 1, player: "Norse", stars: 1, jp: false },
+      { round: 1517, family: "WC", tier: 4, player: "Shady_PrinceSS", stars: 1, jp: false },
+      { round: 1517, family: "Drifters", tier: 4, player: "BuLlDoZeR", stars: 3, jp: true },
+      { round: 1517, family: "WC", tier: 3, player: "Mars", stars: 0, jp: false },
+      { round: 1517, family: "Drifters", tier: 3, player: "Drunkflyingmonk", stars: 3, jp: false },
+      { round: 1517, family: "WC", tier: 2, player: "Rock", stars: 2, jp: false },
+      { round: 1517, family: "WC", tier: 1, player: "Norse", stars: 1, jp: false },
+      { round: 1517, family: "Drifters", tier: 1, player: "NuGGz", stars: 3, jp: false }
+    ];
+
+    let jpData = FALLBACK_JP.map(x => ({ ...x }));
+    let tierData = FALLBACK_TIERS.map(x => ({ ...x }));
+    let playerFamFilter = "all";
+    let tierSortMode = "total";
+    let tlFilter = "all";
+    let selectedRound = 1517;
+    let cmpPlayerA = "TheFreak";
+    let cmpPlayerB = "Rolatino";
+
+    const FAM_COLOR = { WC: "var(--chart-1)", Drifters: "var(--chart-2)", Enemy: "var(--error)" };
+
+    function normFamily(f) {
+      if (!f) return "Enemy";
+      const l = f.trim().toLowerCase();
+      if (l === "wc" || l === "west coast") return "WC";
+      if (l === "drifters") return "Drifters";
+      if (l === "enemy" || l === "gegner") return "Enemy";
+      return f.trim();
+    }
+
+    function computeModel() {
+      const jp = jpData.filter(r => r.winner).map(r => ({
+        ...r,
+        family: normFamily(r.family),
+        type: r.round % 2 === 1 ? "Main" : "Turbo"
+      })).sort((a, b) => a.round - b.round);
+
+      const tiers = tierData.filter(t => t.player).map(t => ({
+        ...t,
+        family: normFamily(t.family)
+      })).sort((a, b) => a.round - b.round || b.tier - a.tier);
+
+      const tierRounds = [...new Set(tiers.map(t => t.round))].sort((a, b) => a - b);
+
+      const pMap = new Map();
+      function ensure(name) {
+        if (!pMap.has(name)) {
+          pMap.set(name, {
+            player: name, main: 0, turbo: 0, totalJP: 0,
+            tiers: 0, wcTiers: 0, driftersTiers: 0,
+            t4: 0, t3: 0, t2: 0, t1: 0,
+            s3: 0, s2: 0, s1: 0, s0: 0,
+            votes: { WC: 0, Drifters: 0, Enemy: 0 },
+            jpHist: [], tierHist: []
+          });
+        }
+        return pMap.get(name);
+      }
+
+      jp.forEach(r => {
+        const p = ensure(r.winner);
+        if (r.type === "Main") p.main++; else p.turbo++;
+        p.totalJP++;
+        if (p.votes[r.family] !== undefined) p.votes[r.family]++;
+        p.jpHist.push(r);
+      });
+
+      tiers.forEach(t => {
+        const p = ensure(t.player);
+        p.tiers++;
+        if (t.family === "WC") p.wcTiers++; else p.driftersTiers++;
+        p["t" + t.tier]++;
+        p["s" + t.stars]++;
+        if (p.votes[t.family] !== undefined) p.votes[t.family]++;
+        p.tierHist.push(t);
+      });
+
+      const players = Array.from(pMap.values()).map(p => {
+        let fam = "Enemy";
+        if (p.votes.WC > 0 && p.votes.Drifters > 0) fam = "WC / Drifters";
+        else if (p.votes.WC > 0) fam = "WC";
+        else if (p.votes.Drifters > 0) fam = "Drifters";
+        return { ...p, family: fam };
+      }).sort((a, b) => b.totalJP - a.totalJP || b.tiers - a.tiers || b.s3 - a.s3 || a.player.localeCompare(b.player));
+
+      return { jp, tiers, tierRounds, players, pMap };
+    }
+
+    function renderAll() {
+      const m = computeModel();
+      if (m.jp.length) selectedRound = m.jp[m.jp.length - 1].round;
+      renderKPIs(m);
+      renderFamilies(m);
+      renderPlayers(m);
+      renderTimeline(m);
+      renderHeatmapAndCompare(m);
+    }
+
+    function renderKPIs(m) {
+      const mainAll = m.jp.filter(r => r.type === "Main");
+      const turboAll = m.jp.filter(r => r.type === "Turbo");
+      const wcJP = m.jp.filter(r => r.family === "WC").length;
+      const drJP = m.jp.filter(r => r.family === "Drifters").length;
+      const enemyJP = m.jp.filter(r => r.family === "Enemy").length;
+      const allianceJP = wcJP + drJP;
+      const pct = m.jp.length ? ((allianceJP / m.jp.length) * 100).toFixed(1) : "0.0";
+      const enemyPct = m.jp.length ? ((enemyJP / m.jp.length) * 100).toFixed(1) : "0.0";
+
+      const cards = [
+        { label: "Total JP Rounds", val: m.jp.length, sub: `${mainAll.length} Main (10d), ${turboAll.length} Turbo (2d)` },
+        { label: "Alliance (WC + Drifters)", val: `${allianceJP} JP (${pct}%)`, sub: `Drifters: ${drJP}, WC: ${wcJP}` },
+        { label: "Enemy Wins", val: `${enemyJP} JP (${enemyPct}%)`, sub: `${m.jp.filter(r=>r.family==="Enemy"&&r.type==="Main").length} Main, ${m.jp.filter(r=>r.family==="Enemy"&&r.type==="Turbo").length} Turbo`, warn: true },
+        { label: "Tier Placements", val: m.tiers.length, sub: `WC: ${m.tiers.filter(x=>x.family==="WC").length}, Drifters: ${m.tiers.filter(x=>x.family==="Drifters").length}` },
+        { label: "Tracked Players", val: m.players.length, sub: "Across WC, Drifters, and Enemy" }
+      ];
+
+      document.getElementById("kpiGrid").innerHTML = cards.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1 min-w-0">
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${c.label}</div>
+          <div class="text-lg sm:text-xl font-semibold tabular-nums truncate" style="${c.warn ? 'color:var(--error)' : ''}">${c.val}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${c.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderFamilies(m) {
+      const firstR = m.jp[0]?.round || 1489;
+      const lastR = m.jp[m.jp.length - 1]?.round || 1517;
+      document.getElementById("jpSub").textContent = `All ${m.jp.length} rounds from R${firstR} to R${lastR}.`;
+
+      const fams = [
+        { key: "Drifters", label: "Drifters (Allies)" },
+        { key: "WC", label: "WC (West Coast)" },
+        { key: "Enemy", label: "Enemy (Opponents)" }
+      ];
+      const stats = fams.map(f => {
+        const sub = m.jp.filter(r => r.family === f.key);
+        return { ...f, main: sub.filter(r => r.type === "Main").length, turbo: sub.filter(r => r.type === "Turbo").length, total: sub.length };
+      });
+      const maxJP = Math.max(...stats.map(s => s.total), 1);
+
+      document.getElementById("famJpChart").innerHTML = stats.map(s => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${FAM_COLOR[s.key]}"></span>
+              ${s.label}
+            </span>
+            <span class="tabular-nums text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${s.total}</strong> (${s.main} Main, ${s.turbo} Turbo)</span>
+          </div>
+          <div class="h-6 rounded-md bg-[var(--background)] border border-[var(--border)] overflow-hidden flex">
+            ${s.main ? `<div class="bar-fill h-full flex items-center justify-center text-xs font-semibold" style="width:${(s.main/maxJP)*100}%;background:var(--chart-1);color:#fff">${s.main}</div>` : ""}
+            ${s.turbo ? `<div class="bar-fill h-full flex items-center justify-center text-xs font-semibold" style="width:${(s.turbo/maxJP)*100}%;background:var(--chart-2);color:#fff">${s.turbo}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      const tot = m.jp.length || 1;
+      const pDr = (stats[0].total / tot) * 100;
+      const pWc = (stats[1].total / tot) * 100;
+      const pEn = (stats[2].total / tot) * 100;
+
+      document.getElementById("allianceBar").innerHTML = `
+        <div class="flex justify-between text-xs">
+          <span class="font-medium">Win Share Across All ${m.jp.length} JP Rounds</span>
+          <span class="tabular-nums text-[var(--muted-foreground)]">Alliance: ${(pDr + pWc).toFixed(1)}% vs. Enemy: ${pEn.toFixed(1)}%</span>
+        </div>
+        <div class="h-3.5 rounded-full overflow-hidden flex bg-[var(--background)] border border-[var(--border)]">
+          <div style="width:${pDr}%;background:var(--chart-2)" title="Drifters"></div>
+          <div style="width:${pWc}%;background:var(--chart-1)" title="WC"></div>
+          <div style="width:${pEn}%;background:var(--error)" title="Enemy"></div>
+        </div>
+      `;
+
+      const tierLevels = [4, 3, 2, 1].map(lvl => ({
+        lvl,
+        wc: m.tiers.filter(t => t.family === "WC" && t.tier === lvl).length,
+        dr: m.tiers.filter(t => t.family === "Drifters" && t.tier === lvl).length
+      }));
+      const maxT = Math.max(...tierLevels.flatMap(x => [x.wc, x.dr]), 1);
+
+      document.getElementById("famTierChart").innerHTML = tierLevels.map(tl => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium">Tier ${tl.lvl}</span>
+            <span class="tabular-nums text-[var(--muted-foreground)]">WC: <strong class="text-[var(--foreground)]">${tl.wc}</strong> | Drifters: <strong class="text-[var(--foreground)]">${tl.dr}</strong></span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="h-4 rounded bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+              <div class="bar-fill h-full" style="width:${(tl.wc/maxT)*100}%;background:var(--chart-1)"></div>
+            </div>
+            <div class="h-4 rounded bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+              <div class="bar-fill h-full" style="width:${(tl.dr/maxT)*100}%;background:var(--chart-2)"></div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      const wcT = m.tiers.filter(t => t.family === "WC");
+      const drT = m.tiers.filter(t => t.family === "Drifters");
+      const wcGold = wcT.filter(t => t.stars === 3).length;
+      const drGold = drT.filter(t => t.stars === 3).length;
+      const wcGoldPct = wcT.length ? ((wcGold / wcT.length) * 100).toFixed(1) : "0.0";
+      const drGoldPct = drT.length ? ((drGold / drT.length) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("famMedalCompare").innerHTML = `
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1">
+          <div class="font-semibold" style="color:var(--chart-1)">WC Medals (${wcT.length})</div>
+          <div class="tabular-nums text-[var(--muted-foreground)]">Gold (***): ${wcGold} (${wcGoldPct}%), Silver (**): ${wcT.filter(t=>t.stars===2).length}, Bronze (*): ${wcT.filter(t=>t.stars===1).length}</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1">
+          <div class="font-semibold" style="color:var(--chart-2)">Drifters Medals (${drT.length})</div>
+          <div class="tabular-nums text-[var(--muted-foreground)]">Gold (***): ${drGold} (${drGoldPct}%), Silver (**): ${drT.filter(t=>t.stars===2).length}, Bronze (*): ${drT.filter(t=>t.stars===1).length}</div>
+        </div>
+      `;
+
+      const topWC = m.players.filter(p => p.wcTiers > 0).sort((a,b) => b.wcTiers - a.wcTiers).slice(0, 5).map(p => `${p.player} (${p.wcTiers})`).join(", ");
+      const topDrJP = m.players.filter(p => p.family === "Drifters" && p.totalJP > 0).sort((a,b) => b.totalJP - a.totalJP).slice(0, 3).map(p => `${p.player} (${p.totalJP})`).join(", ");
+      const enemyList = m.jp.filter(r => r.family === "Enemy").map(r => `${r.winner} (R${r.round})`).join(", ");
+
+      document.getElementById("insightWC").innerHTML = `
+        <p><strong>${wcT.length} tier placements</strong> across all 4 tiers (${wcGoldPct}% Gold rate).</p>
+        <p><strong>${stats[1].total} JP wins</strong> (${stats[1].main} Main, ${stats[1].turbo} Turbo).</p>
+        <p>Top WC tier players: ${topWC || "None"}.</p>
+      `;
+      document.getElementById("insightDrifters").innerHTML = `
+        <p><strong>${stats[0].total} JP wins</strong> (${stats[0].main} Main, ${stats[0].turbo} Turbo): led by ${topDrJP || "None"}.</p>
+        <p><strong>${drGoldPct}% Gold rate</strong> in Tiers (${drGold} of ${drT.length}), strong focus on Tier 4 and Tier 3.</p>
+      `;
+      document.getElementById("insightEnemy").innerHTML = `
+        <p><strong>${stats[2].total} Enemy JP wins</strong> (${stats[2].main} Main, ${stats[2].turbo} Turbo): ${pEn.toFixed(1)}% of tracked rounds.</p>
+        <p>Enemy rounds: ${enemyList || "None"}.</p>
+      `;
+    }
+
+    function renderPlayers(m) {
+      const q = (document.getElementById("playerSearch").value || "").trim().toLowerCase();
+      const matchFam = p => {
+        if (playerFamFilter === "all") return true;
+        if (playerFamFilter === "WC") return p.family.includes("WC");
+        if (playerFamFilter === "Drifters") return p.family.includes("Drifters");
+        return p.family === "Enemy";
+      };
+
+      const jpList = m.players.filter(p => p.totalJP > 0 && matchFam(p) && (!q || p.player.toLowerCase().includes(q)));
+      const maxJP = Math.max(...jpList.map(p => p.totalJP), 1);
+
+      document.getElementById("jpPlayerChart").innerHTML = jpList.length === 0
+        ? `<p class="text-xs text-[var(--muted-foreground)]">No JP winners match this filter.</p>`
+        : jpList.map(p => {
+          const fc = FAM_COLOR[p.family] || "var(--muted-foreground)";
+          return `
+            <button onclick="jumpCompare('${p.player.replace(/'/g, "\\'")}')" class="w-full text-left flex items-center gap-2 py-1 px-1.5 rounded hover:bg-[var(--accent)] text-xs">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${fc}" title="${p.family}"></span>
+              <span class="w-32 truncate font-medium">${p.player}</span>
+              <div class="flex-1 h-5 rounded bg-[var(--background)] border border-[var(--border)] overflow-hidden flex">
+                ${p.main ? `<div class="bar-fill h-full flex items-center justify-center font-semibold" style="width:${(p.main/maxJP)*100}%;background:var(--chart-1);color:#fff" title="Main (10d): ${p.main}">${p.main}</div>` : ""}
+                ${p.turbo ? `<div class="bar-fill h-full flex items-center justify-center font-semibold" style="width:${(p.turbo/maxJP)*100}%;background:var(--chart-2);color:#fff" title="Turbo (2d): ${p.turbo}">${p.turbo}</div>` : ""}
+              </div>
+              <span class="w-7 text-right font-semibold tabular-nums">${p.totalJP}</span>
+            </button>
+          `;
+        }).join("");
+
+      const tList = m.players.filter(p => p.tiers > 0 && matchFam(p) && (!q || p.player.toLowerCase().includes(q)))
+        .sort((a, b) => {
+          if (tierSortMode === "gold") return b.s3 - a.s3 || b.tiers - a.tiers;
+          if (tierSortMode === "t4") return b.t4 - a.t4 || b.tiers - a.tiers;
+          return b.tiers - a.tiers || b.s3 - a.s3;
+        }).slice(0, 16);
+      const maxT = Math.max(...tList.map(p => p.tiers), 1);
+
+      document.getElementById("tierPlayerChart").innerHTML = tList.length === 0
+        ? `<p class="text-xs text-[var(--muted-foreground)]">No tier players match this filter.</p>`
+        : tList.map(p => {
+          const fc = p.family === "WC" ? "var(--chart-1)" : p.family === "Drifters" ? "var(--chart-2)" : "var(--chart-5)";
+          const seg = (n, col, title, fg = "#fff", op = "1") => n
+            ? `<div class="bar-fill h-full flex items-center justify-center font-semibold" style="width:${(n/maxT)*100}%;background:${col};color:${fg};opacity:${op}" title="${title}: ${n}">${n}</div>`
+            : "";
+          return `
+            <button onclick="jumpCompare('${p.player.replace(/'/g, "\\'")}')" class="w-full text-left flex items-center gap-2 py-1 px-1.5 rounded hover:bg-[var(--accent)] text-xs">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${fc}" title="${p.family}"></span>
+              <span class="w-32 truncate font-medium">${p.player}</span>
+              <div class="flex-1 h-5 rounded bg-[var(--background)] border border-[var(--border)] overflow-hidden flex">
+                ${seg(p.s3, "var(--chart-4)", "Gold (***)")}
+                ${seg(p.s2, "var(--chart-1)", "Silver (**)")}
+                ${seg(p.s1, "var(--chart-3)", "Bronze (*)")}
+                ${seg(p.s0, "var(--muted-foreground)", "No Medal", "var(--background)", "0.45")}
+              </div>
+              <span class="w-10 text-right tabular-nums font-semibold">${p.tiers}</span>
+            </button>
+          `;
+        }).join("");
+    }
+
+    function renderTimeline(m) {
+      const filtered = m.jp.filter(r => {
+        if (tlFilter === "Main") return r.type === "Main";
+        if (tlFilter === "Turbo") return r.type === "Turbo";
+        if (tlFilter === "WC") return r.family === "WC";
+        if (tlFilter === "Drifters") return r.family === "Drifters";
+        if (tlFilter === "Enemy") return r.family === "Enemy";
+        return true;
+      });
+
+      document.getElementById("timelineGrid").innerHTML = filtered.map(r => {
+        const isSel = r.round === selectedRound;
+        const fc = FAM_COLOR[r.family] || "var(--muted-foreground)";
+        return `
+          <button onclick="selectRound(${r.round})" class="text-left p-2.5 rounded-lg border transition-colors ${isSel ? 'ring-2 ring-[var(--primary)] border-[var(--primary)] bg-[var(--accent)]' : 'border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)]'}">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-xs font-semibold tabular-nums">R${r.round}</span>
+              <span class="text-xs px-1.5 rounded font-medium" style="background:${r.type === "Main" ? "var(--chart-1)" : "var(--chart-2)"};color:#fff">${r.type === "Main" ? "10d" : "2d"}</span>
+            </div>
+            <div class="text-xs font-medium truncate">${r.winner}</div>
+            <div class="mt-1">
+              <span class="inline-block text-xs px-1.5 rounded font-medium" style="background:${fc};color:#fff">${r.family}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const rObj = m.jp.find(x => x.round === selectedRound) || m.jp[m.jp.length - 1];
+      if (!rObj) return;
+      const rTiers = m.tiers.filter(t => t.round === rObj.round);
+      const medalLabel = s => s === 3 ? "Gold (***)" : s === 2 ? "Silver (**)" : s === 1 ? "Bronze (*)" : "No Medal";
+      const medalCol = s => s === 3 ? "var(--chart-4)" : s === 2 ? "var(--chart-1)" : s === 1 ? "var(--chart-3)" : "var(--muted-foreground)";
+
+      document.getElementById("roundDetail").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)] text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-semibold">Round ${rObj.round}</span>
+            <span class="px-2 py-0.5 rounded font-medium" style="background:${rObj.type === "Main" ? "var(--chart-1)" : "var(--chart-2)"};color:#fff">${rObj.type === "Main" ? "Main (10 days)" : "Turbo (2 days)"}</span>
+            <span class="px-2 py-0.5 rounded font-medium" style="background:${FAM_COLOR[rObj.family] || "var(--muted-foreground)"};color:#fff">${rObj.family}</span>
+            <span>JP Winner: <strong>${rObj.winner}</strong></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+            <span>Medals: * Bronze, ** Silver, *** Gold</span>
+            ${rObj.note ? `<span>| Note: ${rObj.note}</span>` : ""}
+          </div>
+        </div>
+        ${rTiers.length === 0 ? `<p class="text-xs text-[var(--muted-foreground)]">No tier placements recorded for this round.</p>` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            ${["WC", "Drifters"].map(fam => `
+              <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2">
+                <div class="font-semibold" style="color:${FAM_COLOR[fam]}">${fam === "WC" ? "WC (West Coast)" : "Drifters"}</div>
+                <div class="space-y-1">
+                  ${[4, 3, 2, 1].map(lvl => {
+                    const hits = rTiers.filter(t => t.family === fam && t.tier === lvl);
+                    return `
+                      <div class="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[var(--border)] last:border-0">
+                        <span class="text-[var(--muted-foreground)] w-12">Tier ${lvl}</span>
+                        <div class="flex-1 flex flex-wrap items-center gap-1.5">${hits.length ? hits.map(h => `<span class="inline-flex items-center gap-1 font-medium">${h.player}${h.jp ? " (JP)" : ""}<span class="px-1.5 py-0.5 rounded font-semibold" style="background:${medalCol(h.stars)};color:#fff">${medalLabel(h.stars)}</span></span>`).join("") : `<span class="text-[var(--muted-foreground)]">None</span>`}</div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      `;
+    }
+
+    function renderHeatmapAndCompare(m) {
+      const hmFam = document.getElementById("hmFam").value;
+      const hmMin = parseInt(document.getElementById("hmMin").value, 10) || 1;
+      const rows = m.players.filter(p => {
+        if (p.tiers < hmMin) return false;
+        if (hmFam === "WC") return p.wcTiers > 0;
+        if (hmFam === "Drifters") return p.driftersTiers > 0;
+        return true;
+      }).sort((a, b) => b.tiers - a.tiers || b.s3 - a.s3);
+
+      const starBg = s => s === 3 ? "var(--chart-4)" : s === 2 ? "var(--chart-1)" : s === 1 ? "var(--chart-3)" : "var(--muted-foreground)";
+      const starWord = s => s === 3 ? "Gold (***)" : s === 2 ? "Silver (**)" : s === 1 ? "Bronze (*)" : "No Medal";
+
+      document.getElementById("heatmapTable").innerHTML = `
+        <thead>
+          <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">Player</th>
+            <th class="py-2 px-2 text-left font-medium">Family</th>
+            ${m.tierRounds.map(r => `<th class="py-2 px-1.5 text-center font-medium tabular-nums">${r}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)]">
+          ${rows.map(p => `
+            <tr class="hover:bg-[var(--accent)]">
+              <td class="py-1.5 pr-3 font-medium whitespace-nowrap sticky left-0 bg-[var(--card)]">${p.player}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap text-[var(--muted-foreground)]">${p.family}</td>
+              ${m.tierRounds.map(r => {
+                const hit = p.tierHist.find(t => t.round === r && (hmFam === "all" || t.family === hmFam));
+                if (!hit) return `<td class="py-1.5 px-1 text-center text-[var(--muted-foreground)]" style="opacity:0.25">.</td>`;
+                const st = hit.stars ? "*".repeat(hit.stars) : "?";
+                return `<td class="py-1.5 px-1 text-center"><span class="inline-block px-1.5 py-0.5 rounded font-semibold tabular-nums whitespace-nowrap" style="background:${starBg(hit.stars)};color:#fff;${hit.jp ? 'outline:2px dashed var(--foreground);outline-offset:1px' : ''}" title="${hit.family} Tier ${hit.tier}: ${starWord(hit.stars)}">T${hit.tier}${st}</span></td>`;
+              }).join("")}
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
+      const selA = document.getElementById("cmpA");
+      const selB = document.getElementById("cmpB");
+      const opts = m.players.map(p => `<option value="${p.player}">${p.player} (${p.family})</option>`).join("");
+      if (!m.pMap.has(cmpPlayerA)) cmpPlayerA = m.players[0]?.player || "";
+      if (!m.pMap.has(cmpPlayerB)) cmpPlayerB = m.players[1]?.player || cmpPlayerA;
+      selA.innerHTML = opts; selB.innerHTML = opts;
+      selA.value = cmpPlayerA; selB.value = cmpPlayerB;
+
+      const pA = m.pMap.get(cmpPlayerA);
+      const pB = m.pMap.get(cmpPlayerB);
+      const card = (p, col) => !p ? "" : `
+        <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5 text-xs">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <span class="text-sm font-semibold" style="color:${col}">${p.player}</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${p.family}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">JP (10d/2d)</div><div class="font-semibold tabular-nums">${p.totalJP} (${p.main}/${p.turbo})</div></div>
+            <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Tiers (WC/Dr)</div><div class="font-semibold tabular-nums">${p.tiers} (${p.wcTiers}/${p.driftersTiers})</div></div>
+            <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Gold ***</div><div class="font-semibold tabular-nums">${p.s3} of ${p.tiers}</div></div>
+          </div>
+          <div class="text-[var(--muted-foreground)]">
+            JP Rounds: <strong class="text-[var(--foreground)]">${p.jpHist.length ? p.jpHist.map(h => `R${h.round} (${h.type === "Main" ? "10d" : "2d"})`).join(", ") : "None"}</strong>
+          </div>
+        </div>
+      `;
+      document.getElementById("compareCards").innerHTML = card(pA, "var(--chart-1)") + card(pB, "var(--chart-2)");
+    }
+
+    // Native Zero-Dependency XLSX Reader for GitHub Pages auto-fetch
+    async function readZipEntries(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      let eocdOffset = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+      }
+      if (eocdOffset < 0) throw new Error("Invalid .xlsx archive");
+      const count = view.getUint16(eocdOffset + 10, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const files = {};
+      const dec = new TextDecoder("utf-8");
+      let pos = cdOffset;
+      for (let i = 0; i < count; i++) {
+        if (view.getUint32(pos, true) !== 0x02014b50) break;
+        const method = view.getUint16(pos + 10, true);
+        const compSize = view.getUint32(pos + 20, true);
+        const nameLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const lfhOffset = view.getUint32(pos + 42, true);
+        const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+        pos += 46 + nameLen + extraLen + commentLen;
+        const lfhNameLen = view.getUint16(lfhOffset + 26, true);
+        const lfhExtraLen = view.getUint16(lfhOffset + 28, true);
+        const dataStart = lfhOffset + 30 + lfhNameLen + lfhExtraLen;
+        const comp = bytes.subarray(dataStart, dataStart + compSize);
+        if (method === 0) {
+          files[name] = dec.decode(comp);
+        } else if (method === 8) {
+          const ds = new DecompressionStream("deflate-raw");
+          const w = ds.writable.getWriter();
+          w.write(comp); w.close();
+          files[name] = dec.decode(await new Response(ds.readable).arrayBuffer());
+        }
+      }
+      return files;
+    }
+
+    function parseSheetRows(xmlStr, sharedStrings) {
+      const doc = new DOMParser().parseFromString(xmlStr, "application/xml");
+      const out = [];
+      doc.querySelectorAll("sheetData > row").forEach(rowEl => {
+        const obj = {};
+        rowEl.querySelectorAll("c").forEach(c => {
+          const ref = c.getAttribute("r") || "";
+          const col = ref.replace(/[0-9]/g, "");
+          const t = c.getAttribute("t");
+          let val = "";
+          if (t === "inlineStr") {
+            val = Array.from(c.querySelectorAll("t")).map(x => x.textContent).join("");
+          } else if (t === "s") {
+            const idx = parseInt(c.querySelector("v")?.textContent || "-1", 10);
+            val = sharedStrings[idx] || "";
+          } else {
+            val = c.querySelector("v")?.textContent || "";
+          }
+          obj[col] = val.trim();
+        });
+        out.push(obj);
+      });
+      return out;
+    }
+
+    async function autoLoadWorkbook() {
+      try {
+        const res = await fetch("./TMB_Tracker_v2.xlsx?v=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const ab = await res.arrayBuffer();
+        const files = await readZipEntries(ab);
+        const shared = [];
+        if (files["xl/sharedStrings.xml"]) {
+          const sdoc = new DOMParser().parseFromString(files["xl/sharedStrings.xml"], "application/xml");
+          sdoc.querySelectorAll("si").forEach(si => {
+            shared.push(Array.from(si.querySelectorAll("t")).map(t => t.textContent).join(""));
+          });
+        }
+        const wbDoc = new DOMParser().parseFromString(files["xl/workbook.xml"], "application/xml");
+        const relDoc = new DOMParser().parseFromString(files["xl/_rels/workbook.xml.rels"], "application/xml");
+        const relMap = {};
+        relDoc.querySelectorAll("Relationship").forEach(r => { relMap[r.getAttribute("Id")] = r.getAttribute("Target"); });
+        const sheetPaths = {};
+        wbDoc.querySelectorAll("sheet").forEach(s => {
+          const name = s.getAttribute("name");
+          const rid = s.getAttribute("r:id") || s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+          let target = relMap[rid] || "";
+          if (target.startsWith("/")) target = target.slice(1);
+          else if (!target.startsWith("xl/")) target = "xl/" + target;
+          sheetPaths[name] = target;
+        });
+
+        const jpRows = parseSheetRows(files[sheetPaths["JP_Winners"]], shared).slice(1);
+        const parsedJP = jpRows
+          .filter(r => r.A && r.C)
+          .map(r => ({ round: parseInt(r.A, 10), winner: r.C, family: normFamily(r.D || "Enemy"), note: r.F || "" }))
+          .filter(r => !Number.isNaN(r.round));
+
+        const tRows = parseSheetRows(files[sheetPaths["Tier_Placements"]], shared).slice(1);
+        const parsedTiers = tRows
+          .filter(r => r.A && r.D)
+          .map(r => ({
+            round: parseInt(r.A, 10),
+            family: normFamily(r.B || "WC"),
+            tier: parseInt(r.C, 10) || 1,
+            player: r.D,
+            stars: parseInt(r.E || "0", 10) || 0,
+            jp: ["yes", "ja"].includes((r.G || "").toLowerCase())
+          }))
+          .filter(r => !Number.isNaN(r.round));
+
+        if (parsedJP.length > 0) jpData = parsedJP;
+        if (parsedTiers.length > 0) tierData = parsedTiers;
+        const maxR = Math.max(...jpData.map(x => x.round));
+        document.getElementById("sourceStatus").textContent = `Live dataset: Rounds 1489 to ${maxR} (${jpData.length} JP rounds, ${tierData.length} tier placements).`;
+      } catch (_err) {
+        const maxR = Math.max(...jpData.map(x => x.round));
+        document.getElementById("sourceStatus").textContent = `Dataset: Rounds 1489 to ${maxR} (${jpData.length} JP rounds, ${tierData.length} tier placements).`;
+      }
+      renderAll();
+    }
+
+    // Event bindings
+    window.selectRound = r => { selectedRound = r; renderTimeline(computeModel()); };
+    window.jumpCompare = p => { cmpPlayerA = p; switchTab("heatmap"); renderHeatmapAndCompare(computeModel()); };
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false"));
+      ["families", "players", "timeline", "heatmap"].forEach(id => {
+        document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.querySelectorAll(".pf-btn").forEach(b => b.addEventListener("click", () => {
+      playerFamFilter = b.dataset.pf;
+      document.querySelectorAll(".pf-btn").forEach(x => {
+        const on = x.dataset.pf === playerFamFilter;
+        x.style.background = on ? "var(--primary)" : "transparent";
+        x.style.color = on ? "var(--primary-foreground)" : "var(--muted-foreground)";
+        x.style.borderColor = on ? "var(--primary)" : "var(--border)";
+      });
+      renderPlayers(computeModel());
+    }));
+    document.getElementById("playerSearch").addEventListener("input", () => renderPlayers(computeModel()));
+    document.getElementById("tierSort").addEventListener("change", e => { tierSortMode = e.target.value; renderPlayers(computeModel()); });
+    document.querySelectorAll(".tl-btn").forEach(b => b.addEventListener("click", () => {
+      tlFilter = b.dataset.tl;
+      document.querySelectorAll(".tl-btn").forEach(x => {
+        const on = x.dataset.tl === tlFilter;
+        x.style.background = on ? "var(--primary)" : "transparent";
+        x.style.color = on ? "var(--primary-foreground)" : "var(--muted-foreground)";
+        x.style.borderColor = on ? "var(--primary)" : "var(--border)";
+      });
+      renderTimeline(computeModel());
+    }));
+    document.getElementById("hmFam").addEventListener("change", () => renderHeatmapAndCompare(computeModel()));
+    document.getElementById("hmMin").addEventListener("change", () => renderHeatmapAndCompare(computeModel()));
+    document.getElementById("cmpA").addEventListener("change", e => { cmpPlayerA = e.target.value; renderHeatmapAndCompare(computeModel()); });
+    document.getElementById("cmpB").addEventListener("change", e => { cmpPlayerB = e.target.value; renderHeatmapAndCompare(computeModel()); });
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const root = document.documentElement;
+      const isLight = root.classList.toggle("light");
+      document.getElementById("themeToggle").textContent = isLight ? "Dark Mode" : "Light Mode";
+    });
+
+    autoLoadWorkbook();
+  </script>
+</body>
+</html>
